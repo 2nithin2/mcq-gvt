@@ -1,121 +1,94 @@
-"use client";
-
-import { useState } from "react";
-
-interface Question {
-    question: string;
-    options: string[];
-    correctAnswer: string;
-    explanation: string;
-}
+import { Question } from "@/types";
+import { motion } from "framer-motion";
 
 interface QuestionCardProps {
     question: Question;
-    onNext: (isCorrect: boolean) => void;
+    selectedAnswer: number | null;
+    onSelectAnswer: (index: number) => void;
+    isSubmitted: boolean;
 }
 
-export default function QuestionCard({ question, onNext }: QuestionCardProps) {
-    const [selectedOption, setSelectedOption] = useState<string | null>(null);
-    const [isSubmitted, setIsSubmitted] = useState(false);
-
-    // Derive status
-    const isCorrect = selectedOption === question.correctAnswer;
-
-    const handleSelect = (option: string) => {
-        if (isSubmitted) return;
-        setSelectedOption(option);
-        setIsSubmitted(true);
-    };
-
+export default function QuestionCard({
+    question,
+    selectedAnswer,
+    onSelectAnswer,
+    isSubmitted,
+}: QuestionCardProps) {
     return (
-        <div className="glass-panel" style={{ padding: "40px", maxWidth: "800px", margin: "0 auto" }}>
-            <h2 style={{ fontSize: "1.5rem", marginBottom: "30px", lineHeight: "1.4" }}>
-                {question.question}
-            </h2>
+        <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="glass-panel"
+            style={{ padding: "30px", maxWidth: "800px", width: "100%", margin: "0 auto" }}
+        >
+            <div style={{ marginBottom: "20px" }}>
+                <span style={{
+                    display: "inline-block",
+                    padding: "4px 12px",
+                    background: "var(--primary-glow)",
+                    borderRadius: "20px",
+                    fontSize: "0.8rem",
+                    color: "var(--primary)",
+                    marginBottom: "10px"
+                }}>
+                    {question.concept}
+                </span>
+                <h2 style={{ fontSize: "1.5rem", fontWeight: 600 }}>{question.question}</h2>
+            </div>
 
-            <div style={{ display: "grid", gap: "15px" }}>
-                {question.options.map((option, idx) => {
-                    let style: React.CSSProperties = {
-                        padding: "20px",
-                        borderRadius: "12px",
-                        background: "rgba(30, 41, 59, 0.5)",
-                        border: "2px solid transparent",
-                        cursor: "pointer",
-                        textAlign: "left",
-                        fontSize: "1.1rem",
-                        color: "var(--text-main)",
-                        transition: "all 0.2s ease"
-                    };
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                {question.options.map((option, index) => {
+                    let borderColor = "rgba(255, 255, 255, 0.1)";
+                    let bgColor = "rgba(255, 255, 255, 0.03)";
+
+                    if (selectedAnswer === index) {
+                        borderColor = "var(--primary)";
+                        bgColor = "rgba(99, 102, 241, 0.1)";
+                    }
 
                     if (isSubmitted) {
-                        if (option === question.correctAnswer) {
-                            style.borderColor = "var(--success)";
-                            style.background = "rgba(16, 185, 129, 0.1)";
-                        } else if (option === selectedOption && option !== question.correctAnswer) {
-                            style.borderColor = "var(--error)";
-                            style.background = "rgba(239, 68, 68, 0.1)";
-                        } else {
-                            style.opacity = 0.5;
+                        if (index === question.correctAnswer) {
+                            borderColor = "var(--success)";
+                            bgColor = "rgba(16, 185, 129, 0.1)";
+                        } else if (selectedAnswer === index && index !== question.correctAnswer) {
+                            borderColor = "var(--error)";
+                            bgColor = "rgba(239, 68, 68, 0.1)";
                         }
-                    } else {
-                        // Hover effect handled by CSS class or inline style
-                        // We'll leave it simple for inline
                     }
 
                     return (
                         <button
-                            key={idx}
-                            onClick={() => handleSelect(option)}
-                            style={style}
-                            className="option-btn"
+                            key={index}
+                            onClick={() => !isSubmitted && onSelectAnswer(index)}
+                            style={{
+                                textAlign: "left",
+                                padding: "16px",
+                                borderRadius: "12px",
+                                border: `1px solid ${borderColor}`,
+                                background: bgColor,
+                                color: "var(--text-main)",
+                                cursor: isSubmitted ? "default" : "pointer",
+                                transition: "all 0.2s ease",
+                                fontSize: "1rem"
+                            }}
                         >
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                                <span>{option}</span>
-                                {isSubmitted && option === question.correctAnswer && (
-                                    <span style={{ color: "var(--success)", fontWeight: "bold" }}>✓</span>
-                                )}
-                                {isSubmitted && option === selectedOption && option !== question.correctAnswer && (
-                                    <span style={{ color: "var(--error)", fontWeight: "bold" }}>✕</span>
-                                )}
-                            </div>
+                            {option}
                         </button>
                     );
                 })}
             </div>
 
             {isSubmitted && (
-                <div className="animate-fade-in" style={{ marginTop: "30px", borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "20px" }}>
-                    <div style={{ marginBottom: "20px" }}>
-                        <h3 style={{
-                            color: isCorrect ? "var(--success)" : "var(--error)",
-                            fontSize: "1.2rem",
-                            marginBottom: "10px",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "10px"
-                        }}>
-                            {isCorrect ? "✅ Correct!" : "❌ Incorrect"}
-                        </h3>
-                        <p style={{ color: "var(--text-secondary)", fontSize: "1rem" }}>
-                            {question.explanation}
-                        </p>
-                    </div>
-
-                    <button
-                        className="btn-primary"
-                        onClick={() => {
-                            // Reset local state for next mount (if key changes) or parent handles unmount
-                            // But here we just call onNext
-                            onNext(isCorrect);
-                            setSelectedOption(null);
-                            setIsSubmitted(false);
-                        }}
-                        style={{ width: "100%" }}
-                    >
-                        {isCorrect ? "Next Question →" : "Got it, Next →"}
-                    </button>
-                </div>
+                <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    style={{ marginTop: "20px", padding: "15px", background: "rgba(255,255,255,0.05)", borderRadius: "12px" }}
+                >
+                    <p style={{ fontWeight: 600, color: "var(--text-main)", marginBottom: "5px" }}>Explanation:</p>
+                    <p style={{ color: "var(--text-secondary)" }}>{question.explanation}</p>
+                </motion.div>
             )}
-        </div>
+        </motion.div>
     );
 }
