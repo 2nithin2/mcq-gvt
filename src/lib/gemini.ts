@@ -11,4 +11,4 @@ if (apiKey === "MISSING_KEY" || !apiKey) {
 }
 
 export const genAI = new GoogleGenerativeAI(apiKey);
-export const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
+export const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
